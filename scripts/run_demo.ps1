@@ -16,7 +16,7 @@ Read-Host "`nPress Enter for Step 3 (Bad-Input & Privacy Attack Tests)..."
 
 Clear-Host
 Write-Host "=== STEP 3: Automated Bad-Input & Privacy Attack Tests ===" -ForegroundColor Cyan
-python -m pytest -v -k "wrong_lab_unit or impossible or small_cell_refused or differencing"
+python -m pytest -rA -q -W ignore -k "wrong_lab_unit or impossible or orphan or duplicate or non_numeric or small_cell_refused or differencing"
 Read-Host "`nPress Enter for Step 4 (Query CLI: Allowed vs. Refused < 10)..."
 
 Clear-Host
@@ -28,3 +28,4 @@ $ErrorActionPreference = "Continue"
 python -m cdp query --db out/clinical_protected.sqlite --condition-code 44054006 --drug metformin --lab-code 4548-4 --lab-gt 8.5
 $ErrorActionPreference = "Stop"
 Write-Host "`nDemo complete!" -ForegroundColor Green
+Read-Host "`nPress Enter to close..."

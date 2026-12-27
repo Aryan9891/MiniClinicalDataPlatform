@@ -18,8 +18,8 @@
    - *Caption:* "Independent raw-CSV parser confirms 66, breaks down the 2,292 IMPOSSIBLE_DATE rejects, and shows the 215-patient funnel (95.8% tested after metformin; 4.2% all on/before)."
 
 3. **[1:45 – 2:20] Automated Bad-Input & Privacy Attack Tests**
-   - *Command:* `python -m pytest -v -k "wrong_lab_unit or impossible or small_cell_refused or differencing"`
-   - *Caption:* "Automated tests prove the pipeline rejects wrong units (mmol/mol), impossible/pre-birth dates, small-cell queries (<10), and differencing pairs."
+   - *Command:* `python -m pytest -v -k "wrong_lab_unit or impossible or orphan or duplicate or non_numeric or small_cell_refused or differencing"`
+   - *Caption:* "Automated tests prove the pipeline rejects wrong units (mmol/mol), impossible/pre-birth dates, unknown patients, duplicate rows, non-numeric values, small-cell queries (<10), and differencing pairs."
 
 4. **[2:20 – 2:55] Query CLI (Allowed >= 10 vs. Refused < 10)**
    - *Commands:*

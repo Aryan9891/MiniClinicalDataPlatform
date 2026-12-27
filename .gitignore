@@ -9,6 +9,7 @@ data/
 out/
 output/
 secrets/
+video/
 
 # Data formats and databases
 *.csv
