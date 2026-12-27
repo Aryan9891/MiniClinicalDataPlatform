@@ -47,6 +47,8 @@ A modular, privacy-preserving clinical data ingestion, normalisation, and aggreg
 
 Running `python scripts/independent_check.py --data coherent-clinical-data-csv` directly on the raw CSVs (no `cdp.ingest`, no cleaning, no lifespan filter, no deduplication) yields **66** — matching the protected pipeline exactly.
 
+**HbA1c (`4548-4`, `%`) distribution:** All rows (`n=31,234`): `min=2.30, Q1=3.90, median=5.40, Q3=6.10, max=9.60`; 215-cohort post-metformin rows (`n=9,563`): `min=2.30, Q1=2.50, median=3.00, Q3=5.40, max=9.60` — showing that over 75% of post-metformin tests in this synthetic cohort are at or below 5.40%, so only the upper tail drives the 66 patients above 5.7%.
+
 ### Excluded Diabetes-Related Codes
 
 Only SNOMED `44054006` ("Diabetes") was matched. Other diabetes-related codes present in `conditions.csv` and excluded: `15777000` (Prediabetes: 1,516), `127013003` (Diabetic renal disease: 234), `368581000119106` (Neuropathy due to T2DM: 139), `422034002` (Diabetic retinopathy: 111), `1551000119108` (Nonproliferative retinopathy: 66), `90781000119102` (Microalbuminuria: 35), `97331000119101` (Macular edema/retinopathy: 32), `1501000119109` (Proliferative retinopathy: 25), `60951000119105` (Blindness due to T2DM: 1), `427089005` (Diabetes from Cystic Fibrosis: 1), `157141000119108` (Proteinuria due to T2DM: 1).

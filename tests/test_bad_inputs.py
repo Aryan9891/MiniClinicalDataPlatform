@@ -78,6 +78,13 @@ def test_bad_query_small_cell_refused() -> None:
     assert auditor.check_and_record({f"pat_{i}" for i in range(10)}) == 10
 
 
+def test_small_change_cell_size_15() -> None:
+    auditor = SessionAuditor(min_cell_count=15)
+    with pytest.raises(SmallCellRefusal):
+        auditor.check_and_record({f"pat_{i}" for i in range(14)})
+    assert auditor.check_and_record({f"pat_{i}" for i in range(15)}) == 15
+
+
 def test_bad_query_differencing_pair_refused() -> None:
     auditor = SessionAuditor(min_cell_count=10)
     cohort_a = {f"pat_{i}" for i in range(15)}

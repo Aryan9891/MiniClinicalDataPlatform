@@ -35,13 +35,13 @@ This guide explains every module in `cdp/`, how the research query works step by
 
 ## 3. Five Example "Small Change" Requests & Where to Edit
 
-1. **"Change the HbA1c threshold to >= 6.5% or a different lab (e.g., LDL)."**
-   - *Where:* `cdp/config.py` (`CohortQueryParams.lab_threshold`, `lab_code`, `lab_unit`) or pass `--lab-threshold 6.5` / `--lab-code ...` on the CLI. For `>=` instead of `>`, change `o.value_num > ?` in `cdp/cohort_sql.py` and `obs_unit["val_dec"] > p.lab_threshold` in `cdp/cohort_pandas.py`.
-2. **"Include Prediabetes (`15777000`) as well as Diabetes (`44054006`)."**
+1. **"Change the HbA1c threshold (e.g. `> 6.0%`) or a different lab."** — **Tested on `tests/fixtures/`** (`test_parameterised_query_variants`: `lab_threshold=Decimal("6.0")` returns **1** in both `run_cohort_sql` and `run_cohort_pandas`).
+   - *Where:* `cdp/config.py` (`CohortQueryParams.lab_threshold`, `lab_code`, `lab_unit`) or pass `--lab-threshold 6.0` / `--lab-code ...` on the CLI. For `>=` instead of `>`, change `o.value_num > ?` in `cdp/cohort_sql.py` and `obs_unit["val_dec"] > p.lab_threshold` in `cdp/cohort_pandas.py`.
+2. **"Include Prediabetes (`15777000`) as well as Diabetes (`44054006`)."** — **Not yet tested.**
    - *Where:* Update `condition_code` in `cdp/config.py` to a tuple/list `("44054006", "15777000")` and change `WHERE code = ?` to `WHERE code IN (?, ?)` in `cdp/cohort_sql.py` and `.isin(...)` in `cdp/cohort_pandas.py`.
-3. **"Count patients who had an HbA1c test within 90 days *after* starting metformin."**
+3. **"Count patients who had an HbA1c test within 90 days *after* starting metformin."** — **Not yet tested.**
    - *Where:* In `cdp/cohort_sql.py`, add `AND julianday(o.obs_date) - julianday(eb.first_date) <= 90` in the `final_count` query; in `cdp/cohort_pandas.py`, add the corresponding `pd.to_datetime` day-difference filter.
-4. **"Raise the minimum cell suppression threshold from 10 to 15."**
+4. **"Raise the minimum cell suppression threshold from 10 to 15."** — **Tested** (`test_small_change_cell_size_15`: `SessionAuditor(min_cell_count=15)` refuses 14 patients with `SmallCellRefusal` and allows 15).
    - *Where:* Change `MIN_CELL_COUNT = 10` to `15` in `cdp/config.py`. Both `SessionAuditor` and the FastAPI `/query` endpoint pick it up automatically.
-5. **"Accept HbA1c in `mmol/mol` and convert it to `%` instead of rejecting it."**
+5. **"Accept HbA1c in `mmol/mol` and convert it to `%` instead of rejecting it."** — **Not yet tested.**
    - *Where:* In `cdp/ingest.py` (observations loop), when `code == "4548-4"` and `units == "mmol/mol"`, convert using NGSP formula `pct = (mmol_mol / 10.929) + 2.15`, set `units = "%"`, and log a `UNIT_CONVERTED` note instead of rejecting with `INVALID_UNIT`.

@@ -23,6 +23,22 @@ def _age_years(birth_iso: str, event_iso: str) -> int:
     return (e.year - b.year) - ((e.month, e.day) < (b.month, b.day))
 
 
+def _quartiles(sorted_vals: list[float]) -> tuple[float, float, float, float, float]:
+    """Return (min, Q1, median, Q3, max) using linear interpolation."""
+    n = len(sorted_vals)
+    if n == 0:
+        return (0.0, 0.0, 0.0, 0.0, 0.0)
+
+    def pct(p: float) -> float:
+        idx = p * (n - 1)
+        lo = int(idx)
+        hi = min(lo + 1, n - 1)
+        frac = idx - lo
+        return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
+
+    return (sorted_vals[0], pct(0.25), pct(0.50), pct(0.75), sorted_vals[-1])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Raw-CSV independent check (aggregate only)")
     parser.add_argument("--data", default="coherent-clinical-data-csv", help="CSV folder")
@@ -93,6 +109,8 @@ def main() -> None:
     any_hba1c_gt_57: set[str] = set()
     any_hba1c_ever: set[str] = set()
     final_raw: set[str] = set()
+    all_hba1c_vals: list[float] = []
+    cohort_after_vals: list[float] = []
     hba1c_imp_count = 0
 
     with (data_dir / "observations.csv").open("r", encoding="utf-8", newline="") as f:
@@ -113,17 +131,26 @@ def main() -> None:
                     if is_hba1c:
                         hba1c_imp_count += 1
 
-            if is_hba1c and pid in eligible_215:
-                any_hba1c_ever.add(pid)
-                val = Decimal(r["VALUE"].strip())
-                later = obs_d > eligible_215[pid]
-                high = val > Decimal("5.7")
-                if later:
-                    any_hba1c_after.add(pid)
-                if high:
-                    any_hba1c_gt_57.add(pid)
-                if later and high:
-                    final_raw.add(pid)
+            if is_hba1c:
+                val_dec = Decimal(r["VALUE"].strip())
+                val_flt = float(val_dec)
+                all_hba1c_vals.append(val_flt)
+                if pid in eligible_215:
+                    any_hba1c_ever.add(pid)
+                    later = obs_d > eligible_215[pid]
+                    high = val_dec > Decimal("5.7")
+                    if later:
+                        any_hba1c_after.add(pid)
+                        cohort_after_vals.append(val_flt)
+                    if high:
+                        any_hba1c_gt_57.add(pid)
+                    if later and high:
+                        final_raw.add(pid)
+
+    all_hba1c_vals.sort()
+    cohort_after_vals.sort()
+    q_all = _quartiles(all_hba1c_vals)
+    q_coh = _quartiles(cohort_after_vals)
 
     no_after_count = len(eligible_215) - len(any_hba1c_after)
     no_after_pct = (no_after_count / len(eligible_215) * 100.0) if eligible_215 else 0.0
@@ -138,6 +165,18 @@ def main() -> None:
         f"({no_after_pct:.1f}%)"
     )
     print(f"Final raw-CSV answer (later & >5.7):     {len(final_raw)}")
+
+    print("\n=== HbA1c (4548-4, %) VALUE DISTRIBUTION ===")
+    print(
+        f"  All 4548-4 rows (n={len(all_hba1c_vals):,}): "
+        f"min={q_all[0]:.2f}, Q1={q_all[1]:.2f}, median={q_all[2]:.2f}, "
+        f"Q3={q_all[3]:.2f}, max={q_all[4]:.2f}"
+    )
+    print(
+        f"  215-cohort after 1st metformin (n={len(cohort_after_vals):,}): "
+        f"min={q_coh[0]:.2f}, Q1={q_coh[1]:.2f}, median={q_coh[2]:.2f}, "
+        f"Q3={q_coh[3]:.2f}, max={q_coh[4]:.2f}"
+    )
 
     print("\n=== IMPOSSIBLE_DATE BREAKDOWN ===")
     total_imp = sum(imp_breakdown.values())
