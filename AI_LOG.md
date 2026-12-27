@@ -20,3 +20,7 @@ A running, honest log of what AI was used for, what AI got wrong, and what I cha
   - *What I changed / rejected:* *(Your notes here)*
 
 <!-- Add your own entries below -->
+- **What I changed / rejected:**
+  - "I asked for the privacy checks to run before any commit, so no data could reach git."
+  - "I told the AI not to claim HIPAA compliance or anonymity, and to report limits honestly."
+  - "I asked for the HbA1c value distribution because 66 of 215 looked low."

@@ -14,9 +14,12 @@
 ## 3. Limits & What Was Left Out
 - **Cross-session & intersection limits:** `SessionAuditor` is in-memory per `session_id`; rotating `session_id` bypasses history (tested in `tests/test_bad_inputs.py`). Conversely, the strict intersection rule (`0 < |A & B| < 10`) can refuse some legitimate query pairs on unrelated cohorts that happen to overlap by 1–9 patients.
 - **Combination drugs:** Metformin matching checks `generic_name`, `description`, and `code`; no combination products appeared in this dataset, but external RxNorm synonym tables were left out to avoid network/external dependencies.
-- **Unit conversion:** Non-`%` HbA1c rows (e.g. `mmol/mol`) are rejected with `INVALID_UNIT` rather than converted, keeping unit rules explicit and auditable.
+- **Unit conversion & data-quality note:** Non-`%` HbA1c rows (e.g. `mmol/mol`) are rejected with `INVALID_UNIT` rather than converted, keeping unit rules explicit and auditable. HbA1c values below ~4% occur in this synthetic data (cohort median 3.0% after metformin); they were kept because the question uses the data as written; this explains why only 70/215 ever exceed 5.7%.
 
 ## 4. AI Log Summary (see `AI_LOG.md` for full log)
 - **Used AI for:** `.gitignore` safety setup, aggregate-only CSV profiling, modular `cdp/` scaffolding, SQL + pandas dual implementation, SDC auditor, automated bad-input tests, and documentation.
 - **What AI got wrong:** Initially assumed `duckdb` was installed before checking the Python 3.14 environment; initially summarised from prompt before `Dumroo-Hackathon-3-Clinical-Data-Platform.pdf` was placed in the workspace, then corrected against the PDF.
-- **What I changed / rejected:** *(Student entries added in `AI_LOG.md`)*
+- **What I changed / rejected:**
+  - "I asked for the privacy checks to run before any commit, so no data could reach git."
+  - "I told the AI not to claim HIPAA compliance or anonymity, and to report limits honestly."
+  - "I asked for the HbA1c value distribution because 66 of 215 looked low."
