@@ -1,0 +1,47 @@
+# Organizer PDF & stray PDFs (keep DESIGN.pdf trackable)
+*.pdf
+!DESIGN.pdf
+Dumroo-Hackathon-3-Clinical-Data-Platform.pdf
+
+# Data folders and raw data files
+coherent-clinical-data-csv/
+data/
+out/
+output/
+secrets/
+
+# Data formats and databases
+*.csv
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+
+# Keys, secrets, and environment files
+*.key
+*.pem
+.env
+.env.*
+pseudonym.key
+pseudonym_key*
+hmac.key
+
+# Allow small synthetic test fixtures only
+!tests/fixtures/
+!tests/fixtures/**
+
+# Python & tooling
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+.DS_Store
+Thumbs.db
