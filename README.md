@@ -22,12 +22,30 @@ A modular, privacy-preserving clinical data ingestion, normalisation, and aggreg
 
 ### Sensitivity Analysis (Alternative Decisions)
 
-| Scenario | Count |
-|---|---:|
-| Baseline (documented rules) | 66 |
-| Allow same-day HbA1c (`obs_date >= first_date`) | 70 |
-| Include HbA1c == 5.7 (`> 5.6999`) | 68 |
-| No minimum age filter (`min_age_years = 0`) | 66 |
+| Scenario | Count | Delta vs. Baseline |
+|---|---:|---:|
+| Baseline (documented rules) | 66 | 0 |
+| Allow same-day HbA1c (`obs_date >= first_date`) | 70 | **+4** |
+| Include HbA1c == 5.7 (`> 5.6999`) | 68 | **+2** |
+| No minimum age filter (`min_age_years = 0`) | 66 | 0 |
+| No lifespan filter (`IMPOSSIBLE_DATE` kept) | 66 | 0 |
+
+**Which decisions move the answer:** Only the strict-later-day rule (**+4** if same-day is allowed) and the strict `> 5.7` threshold (**+2** if `== 5.7` is included) change the count. Age >= 18, lifespan filtering, and deduplication have **0** net impact on the headline count of 66.
+
+### Diabetic Metformin Cohort Funnel (N = 215)
+
+| Subgroup of the 215 Diabetic Metformin Patients (Age >= 18) | Count | Share |
+|---|---:|---:|
+| Total diabetic metformin patients (age >= 18) | 215 | 100.0% |
+| With any HbA1c (`4548-4`, `%`) on any date | 209 | 97.2% |
+| With any HbA1c **after** first metformin day (`obs_date > first_date`) | 206 | 95.8% |
+| With any HbA1c **> 5.7%** on any date | 70 | 32.6% |
+| With all HbA1c rows on/before first metformin day (or no later HbA1c) | 9 | 4.2% |
+| **With HbA1c > 5.7% after first metformin day (Final Cohort)** | **66** | **30.7%** |
+
+### Independent Raw-CSV Cross-Check
+
+Running `python scripts/independent_check.py --data coherent-clinical-data-csv` directly on the raw CSVs (no `cdp.ingest`, no cleaning, no lifespan filter, no deduplication) yields **66** — matching the protected pipeline exactly.
 
 ### Excluded Diabetes-Related Codes
 
@@ -71,7 +89,7 @@ python -m ruff check cdp tests
 |---|---|---:|
 | ISO Date Normalisation | Truncate timestamps (`YYYY-MM-DDTHH:MM:SSZ`) to calendar `YYYY-MM-DD` without timezone conversion | All dated rows |
 | `DUPLICATE_ROW` | Remove exact duplicate rows on `(patient, encounter, date, code, ...)` | 1,355 |
-| `IMPOSSIBLE_DATE` | Reject dates before `BIRTHDATE`, after `DEATHDATE`, or `STOP < START` | 2,292 |
+| `IMPOSSIBLE_DATE` | Reject dates before `BIRTHDATE`, after `DEATHDATE`, or `STOP < START` (`medications`: 141 `START > DEATHDATE`, 70 `STOP < START` [incl. 1 metformin row]; `observations`: 2,081 `DATE > DEATHDATE` [0 HbA1c rows]; `conditions`: 0) | 2,292 |
 | `ORPHAN_PATIENT` | Reject clinical rows whose `PATIENT` is missing from `patients.csv` | 0 (real) / tested |
 | `INVALID_UNIT` | Require canonical unit (`%`) for HbA1c (`4548-4`) | 0 (real) / tested |
 | `NON_NUMERIC_VALUE` | Reject non-numeric `VALUE` on numeric-typed or lab rows | 0 (real) / tested |

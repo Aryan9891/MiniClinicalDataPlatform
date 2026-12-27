@@ -3,16 +3,16 @@
 ## 1. Architecture & Key Decisions
 - **Single Protected Store (SQLite):** Ingests all 4 CSVs (`1.89M` total rows) into `out/clinical_protected.sqlite` with indexes on `patient_id`, `code`, and `generic_name`. SQLite (Python stdlib) was chosen over DuckDB for zero-dependency portability on Python 3.14. No raw store with real IDs is ever written to `out/`.
 - **Modular, Parameterised Pipeline:** `CohortQueryParams` (`cdp/config.py`) parameterises `drug_keyword`, `condition_code`, `lab_code`, `lab_unit`, `lab_threshold`, `min_age_years`, and `strict_later_day` so new research questions require minimal changes.
-- **Dual Independent Verification:** `cdp/cohort_sql.py` (SQLite SQL) and `cdp/cohort_pandas.py` (pandas + exact `Decimal` comparison) both compute **66** on the protected store.
+- **Dual Independent Verification:** `cdp/cohort_sql.py` (SQLite SQL) and `cdp/cohort_pandas.py` (pandas + exact `Decimal` comparison) both compute **66** on the protected store; `scripts/independent_check.py` on raw CSVs also yields **66**. Only relaxing strict-later-day (**+4** -> 70) or `> 5.7` (**+2** -> 68) moves the answer; age, lifespan filter, and dedup move it by **0**.
 - **Privacy & Date Shifting:** Drops 19/25 PII/quasi-identifier columns from `patients.csv`, replaces IDs with keyed HMAC-SHA256 pseudonyms (`secrets/hmac.key` outside git), and shifts each patient's dates by a deterministic keyed offset (`[-180, +180]` days). Calendar-year age before vs. after shift matched (**66 -> 66**), though leap-year boundaries can shift completed-year age by 1 day on exact-birthday edge cases.
 
 ## 2. Multi-Query / Differencing Attacks & Our Own Feature
-- **The Risk:** Even when a Query API refuses counts `< 10`, an attacker can issue two valid queries whose counts are both `>= 10` (e.g., all diabetic patients `N = 215` vs. all diabetic patients excluding one subgroup `N = 214`) and subtract them to isolate **1** patient (a **differencing attack**), or use a boolean **tracker** formula (Statistical Disclosure Control).
+- **The Risk:** Even when a Query API refuses counts `< 10`, an attacker can issue two valid queries whose counts are both `>= 10` (e.g., all diabetic metformin patients `N = 215` vs. diabetic metformin patients excluding one subgroup `N = 214`) and subtract them to isolate **1** patient (a **differencing attack**), or use a boolean **tracker** formula (Statistical Disclosure Control).
 - **What We Built (`cdp/auditor.py`):** A stateful `SessionAuditor` that caches each prior query's internal pseudonym set in memory during a session and refuses any new query whose set difference (`|A - B|`, `|B - A|`) or intersection (`|A & B|`) is between `1` and `9`.
 - **Production Approach:** Beyond in-memory session checks, a production platform should persist a per-user **query budget** across sessions, enforce **differential privacy** (calibrated noise), or restrict queries to pre-aggregated cubes.
 
 ## 3. Limits & What Was Left Out
-- **Cross-session state:** `SessionAuditor` is in-memory per `session_id`; rotating `session_id` bypasses history (tested explicitly in `tests/test_bad_inputs.py`).
+- **Cross-session & intersection limits:** `SessionAuditor` is in-memory per `session_id`; rotating `session_id` bypasses history (tested in `tests/test_bad_inputs.py`). Conversely, the strict intersection rule (`0 < |A & B| < 10`) can refuse some legitimate query pairs on unrelated cohorts that happen to overlap by 1–9 patients.
 - **Combination drugs:** Metformin matching checks `generic_name`, `description`, and `code`; no combination products appeared in this dataset, but external RxNorm synonym tables were left out to avoid network/external dependencies.
 - **Unit conversion:** Non-`%` HbA1c rows (e.g. `mmol/mol`) are rejected with `INVALID_UNIT` rather than converted, keeping unit rules explicit and auditable.
 

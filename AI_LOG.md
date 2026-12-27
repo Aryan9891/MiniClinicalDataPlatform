@@ -14,4 +14,9 @@ A running, honest log of what AI was used for, what AI got wrong, and what I cha
   - *What AI got wrong:* Initial `cdp/ingest.py` had a dead placeholder assignment before `rows_loaded["medications"]` and several lines exceeding the 100-char `ruff` limit; caught and fixed during `ruff check`.
   - *What I changed / rejected:* *(Your notes here)*
 
+- **Step 4 — Pre-Submission Checks & Walkthrough**
+  - *Used AI for:* Writing `scripts/independent_check.py` (raw-CSV check confirming `66`), breaking down the `2,292` `IMPOSSIBLE_DATE` rejects, adding the 215-patient funnel and sensitivity delta notes, and writing `WALKTHROUGH.md`.
+  - *What AI got wrong:* In the initial `DESIGN.md`, the differencing attack example wrote "all diabetic patients N = 215" instead of "all diabetic patients on metformin N = 215" (all diabetic patients is `382`). Fixed in `DESIGN.md` and `DESIGN.pdf`.
+  - *What I changed / rejected:* *(Your notes here)*
+
 <!-- Add your own entries below -->
